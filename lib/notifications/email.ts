@@ -16,16 +16,24 @@ function normalizeRecipients(to: string | string[]) {
   return [to].filter(Boolean);
 }
 
+/** Env values pasted into Vercel / .env often carry stray spaces or quotes. */
+function env(name: string): string | undefined {
+  const raw = process.env[name];
+  if (raw === undefined) return undefined;
+  const v = raw.trim().replace(/^["']|["']$/g, "").trim();
+  return v === "" ? undefined : v;
+}
+
 let cachedTransporter: ReturnType<typeof nodemailer.createTransport> | null =
   null;
 
 function getTransporter() {
   if (cachedTransporter) return cachedTransporter;
 
-  const host = process.env.SMTP_HOST || "smtp.office365.com";
-  const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASSWORD;
+  const host = env("SMTP_HOST") || "smtp.office365.com";
+  const port = Number(env("SMTP_PORT") || 587);
+  const user = env("SMTP_USER");
+  const pass = env("SMTP_PASSWORD");
 
   if (!user || !pass) {
     return null;
@@ -36,6 +44,7 @@ function getTransporter() {
     port,
     secure: false, // TLS via STARTTLS on port 587, not implicit TLS on 465
     requireTLS: true,
+    tls: { minVersion: "TLSv1.2" },
     auth: { user, pass },
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
@@ -46,8 +55,8 @@ function getTransporter() {
 }
 
 export async function sendEmailNotification(input: SendEmailInput) {
-  const enabled = process.env.ENABLE_EMAIL_NOTIFICATIONS !== "false";
-  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const enabled = env("ENABLE_EMAIL_NOTIFICATIONS") !== "false";
+  const from = env("EMAIL_FROM") || env("SMTP_USER");
 
   const recipients = normalizeRecipients(input.to);
 
@@ -128,13 +137,14 @@ export async function resendEmailNotification(input: SendEmailInput) {
  */
 export async function checkEmailSetup() {
   const status = {
-    ENABLE_EMAIL_NOTIFICATIONS: process.env.ENABLE_EMAIL_NOTIFICATIONS !== "false",
-    SMTP_HOST: process.env.SMTP_HOST || "smtp.office365.com (default)",
-    SMTP_PORT: process.env.SMTP_PORT || "587 (default)",
-    SMTP_USER_set: Boolean(process.env.SMTP_USER),
-    SMTP_PASSWORD_set: Boolean(process.env.SMTP_PASSWORD),
-    EMAIL_FROM_set: Boolean(process.env.EMAIL_FROM || process.env.SMTP_USER),
-    NEXT_PUBLIC_APP_URL_set: Boolean(process.env.NEXT_PUBLIC_APP_URL),
+    ENABLE_EMAIL_NOTIFICATIONS: env("ENABLE_EMAIL_NOTIFICATIONS") !== "false",
+    SMTP_HOST: env("SMTP_HOST") || "smtp.office365.com (default)",
+    SMTP_PORT: env("SMTP_PORT") || "587 (default)",
+    SMTP_USER_set: Boolean(env("SMTP_USER")),
+    SMTP_PASSWORD_set: Boolean(env("SMTP_PASSWORD")),
+    EMAIL_FROM_set: Boolean(env("EMAIL_FROM") || env("SMTP_USER")),
+    NEXT_PUBLIC_APP_URL: env("NEXT_PUBLIC_APP_URL") ?? "(not set)",
+    SUPABASE_SERVICE_ROLE_KEY_set: Boolean(env("SUPABASE_SERVICE_ROLE_KEY")),
   };
 
   const transporter = getTransporter();

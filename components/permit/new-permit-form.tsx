@@ -13,6 +13,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { HAZARD_TYPES } from "@/lib/permits/hazards";
+import {
+  HAZARDOUS_DESCRIPTIONS,
+  HAZARDOUS_HAZARDS,
+  LIFTING_DESCRIPTIONS,
+  LIFTING_HAZARDS,
+  joinSelection,
+  splitSelection,
+} from "@/lib/permits/selections";
 import { NewPermitSchema, type NewPermitInput } from "@/lib/permits/schemas";
 import type { CompanyRow, SiteRow } from "@/lib/supabase/types";
 
@@ -27,6 +35,18 @@ interface Props {
   sites: SiteRow[];
   /** Defaults to Hot Work so the existing page keeps working unchanged. */
   permitType?: "hot_work_onshore" | "lifting_operation" | "bunkering_operation";
+  /** Pre-fill from an existing permit ("Duplicate permit"). Dates are NOT copied. */
+  initial?: {
+    vessel_project?: string;
+    location_of_work?: string;
+    description?: string;
+    other_hazard_text?: string;
+    contractor?: string;
+    job_type?: string;
+    hazard_types?: string[];
+    company_id?: string;
+    site_id?: string;
+  };
 }
 
 type ExtendedNewPermitInput = NewPermitInput & {
@@ -70,6 +90,7 @@ export function NewPermitForm({
   companies,
   sites,
   permitType = "hot_work_onshore",
+  initial,
 }: Props) {
   const router = useRouter();
   const isBunkering = permitType === "bunkering_operation";
@@ -82,24 +103,42 @@ export function NewPermitForm({
     currentUser.role === "guest_applicant" ||
     currentUser.role === "contractor";
 
+  const descOptions =
+    permitType === "bunkering_operation" ? HAZARDOUS_DESCRIPTIONS : LIFTING_DESCRIPTIONS;
+  const hazardOptions =
+    permitType === "bunkering_operation" ? HAZARDOUS_HAZARDS : LIFTING_HAZARDS;
+
+  const [descPicked, setDescPicked] = React.useState<string[]>(
+    () => splitSelection(initial?.description, descOptions).picked,
+  );
+  const [descOther, setDescOther] = React.useState(
+    () => splitSelection(initial?.description, descOptions).other,
+  );
+  const [hazPicked, setHazPicked] = React.useState<string[]>(
+    () => splitSelection(initial?.other_hazard_text, hazardOptions).picked,
+  );
+  const [hazOther, setHazOther] = React.useState(
+    () => splitSelection(initial?.other_hazard_text, hazardOptions).other,
+  );
+
   const [form, setForm] = React.useState<ExtendedNewPermitInput>({
-    company_id: "",
-    site_id: "",
+    company_id: initial?.company_id ?? "",
+    site_id: initial?.site_id ?? "",
 
     display_applicant_name:
       currentUser.full_name?.trim() || currentUser.id || "",
     display_applicant_department: currentUser.department ?? "",
     permit_type: permitType,
-    job_type: isLifting ? workName : "",
+    job_type: isLifting ? workName : (initial?.job_type ?? ""),
 
-    vessel_project: "",
-    location_of_work: "",
-    description: "",
+    vessel_project: initial?.vessel_project ?? "",
+    location_of_work: initial?.location_of_work ?? "",
+    description: initial?.description ?? "",
     date_commencement: today,
     date_completion: today,
-    hazard_types: [],
-    other_hazard_text: "",
-    contractor: "",
+    hazard_types: isLifting ? [] : (initial?.hazard_types ?? []),
+    other_hazard_text: initial?.other_hazard_text ?? "",
+    contractor: initial?.contractor ?? "",
 
     contractor_company: "",
     contractor_supervisor_name: "",
@@ -158,6 +197,20 @@ export function NewPermitForm({
           : "",
       };
     });
+  }
+
+  function togglePick(
+    list: string[],
+    value: string,
+    setList: (v: string[]) => void,
+    other: string,
+    field: "description" | "other_hazard_text",
+  ) {
+    const next = list.includes(value)
+      ? list.filter((v) => v !== value)
+      : [...list, value];
+    setList(next);
+    set(field, joinSelection(next, other));
   }
 
   function validateExtraFields() {
@@ -486,19 +539,37 @@ export function NewPermitForm({
             />
           </div>
 
-          <Textarea
-            label="Description of Work"
-            required
-            name="description"
-            placeholder={
-              isLifting
-                ? `Describe the ${workName.toLowerCase()} work (purpose) to be performed (min 10 chars)`
-                : "Describe what hot work will be performed (min 10 chars)"
-            }
-            value={form.description}
-            onChange={(e) => set("description", e.target.value)}
-            error={errors.description}
-          />
+          {isLifting ? (
+            <OptionPicker
+              label="Description of Work"
+              options={descOptions}
+              picked={descPicked}
+              onToggle={(v) =>
+                togglePick(descPicked, v, setDescPicked, descOther, "description")
+              }
+              other={descOther}
+              onOther={(v) => {
+                setDescOther(v);
+                set("description", joinSelection(descPicked, v));
+              }}
+              otherPlaceholder="Others (please specify)"
+              error={errors.description}
+            />
+          ) : (
+  <Textarea
+              label="Description of Work"
+              required
+              name="description"
+              placeholder={
+                isLifting
+                  ? `Describe the ${workName.toLowerCase()} work (purpose) to be performed (min 10 chars)`
+                  : "Describe what hot work will be performed (min 10 chars)"
+              }
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              error={errors.description}
+            />
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
@@ -544,17 +615,19 @@ export function NewPermitForm({
           ) : null}
 
           {isLifting ? (
-            <Textarea
+            <OptionPicker
               label="Type of Hazard"
-              required
-              name="other_hazard_text"
-              placeholder={
-                isBunkering
-                  ? "Free text, e.g. drowning / man overboard, chemical exposure"
-                  : "Free text, e.g. dropped load, swinging load, crushing"
+              options={hazardOptions}
+              picked={hazPicked}
+              onToggle={(v) =>
+                togglePick(hazPicked, v, setHazPicked, hazOther, "other_hazard_text")
               }
-              value={form.other_hazard_text}
-              onChange={(e) => set("other_hazard_text", e.target.value)}
+              other={hazOther}
+              onOther={(v) => {
+                setHazOther(v);
+                set("other_hazard_text", joinSelection(hazPicked, v));
+              }}
+              otherPlaceholder="Others (please specify)"
               error={errors.other_hazard_text}
             />
           ) : null}
@@ -617,5 +690,62 @@ export function NewPermitForm({
         </CardFooter>
       </Card>
     </form>
+  );
+}
+
+/** Multi-select chips plus an "Others" free-text box. */
+function OptionPicker({
+  label,
+  options,
+  picked,
+  onToggle,
+  other,
+  onOther,
+  otherPlaceholder,
+  error,
+}: {
+  label: string;
+  options: readonly string[];
+  picked: string[];
+  onToggle: (value: string) => void;
+  other: string;
+  onOther: (value: string) => void;
+  otherPlaceholder: string;
+  error?: string;
+}) {
+  return (
+    <div className="field">
+      <span className="field-label field-required">{label}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {options.map((option) => {
+          const active = picked.includes(option);
+          return (
+            <button
+              type="button"
+              key={option}
+              onClick={() => onToggle(option)}
+              aria-pressed={active}
+              className={
+                "px-3 py-2.5 rounded-md border text-sm font-medium transition-colors touch-target text-left " +
+                (active
+                  ? "bg-blue-600 text-white border-blue-600"
+                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")
+              }
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="text"
+        maxLength={200}
+        value={other}
+        onChange={(e) => onOther(e.target.value)}
+        placeholder={otherPlaceholder}
+        className="input mt-2"
+      />
+      {error ? <p className="text-xs text-red-600">{error}</p> : null}
+    </div>
   );
 }

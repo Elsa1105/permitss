@@ -25,6 +25,7 @@ import {
   type LiftingQualification,
 } from "@/lib/permits/lifting";
 import {
+  BUNKERING_GAS_FIELDS,
   BUNKERING_PRECAUTIONS,
   BUNKERING_TYPE_OF_WORK,
   hasBunkeringQualification,
@@ -770,6 +771,7 @@ function BunkeringChecklistDisplay({
     checklist_status?: Record<string, string>;
     others_text?: string;
     precaution_other?: string;
+    gas_test?: Record<string, string>;
   };
 }) {
   const row = (key: string, label: string, ticked: boolean) => (
@@ -802,6 +804,22 @@ function BunkeringChecklistDisplay({
             : null}
         </ul>
       </div>
+      {data.gas_test &&
+      Object.values(data.gas_test).some((v) => v && v.trim()) ? (
+        <div>
+          <div className="mb-1 font-semibold">Gas Test Readings</div>
+          <ul className="space-y-1">
+            {BUNKERING_GAS_FIELDS.filter((g) => data.gas_test?.[g.key]).map(
+              (g) => (
+                <li key={g.key}>
+                  {g.label}: <b>{data.gas_test?.[g.key]}</b> {g.unit}
+                </li>
+              ),
+            )}
+            {data.gas_test.other ? <li>Other: {data.gas_test.other}</li> : null}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }

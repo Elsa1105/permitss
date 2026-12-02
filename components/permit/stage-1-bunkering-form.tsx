@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { cn, formatDate } from "@/lib/utils";
 import {
+  BUNKERING_GAS_FIELDS,
   BUNKERING_PRECAUTIONS,
   BUNKERING_STAGE_I_DECLARATION,
   BUNKERING_TYPE_OF_WORK,
@@ -34,6 +35,7 @@ export function Stage1BunkeringForm({ permitId, currentUser }: Props) {
   const [state, setState] = React.useState<State>({});
   const [othersText, setOthersText] = React.useState("");
   const [precautionOther, setPrecautionOther] = React.useState("");
+  const [gas, setGas] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
 
   // Tick / untick (all items are optional).
@@ -53,6 +55,7 @@ export function Stage1BunkeringForm({ permitId, currentUser }: Props) {
       checklist_status: state,
       others_text: othersText,
       precaution_other: precautionOther,
+      gas_test: gas,
     });
 
     if (!parsed.success) {
@@ -147,6 +150,40 @@ export function Stage1BunkeringForm({ permitId, currentUser }: Props) {
               value={precautionOther}
               onChange={(e) => setPrecautionOther(e.target.value)}
               placeholder="Other precaution (optional)"
+              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <div className="mb-2 text-sm font-semibold text-slate-900">
+              Gas Test Readings (if applicable)
+            </div>
+            <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+              {BUNKERING_GAS_FIELDS.map((g) => (
+                <label key={g.key} className="text-sm">
+                  <span className="block text-xs text-slate-500 mb-1">
+                    {g.label} ({g.unit})
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    maxLength={20}
+                    value={gas[g.key] ?? ""}
+                    onChange={(e) =>
+                      setGas((cur) => ({ ...cur, [g.key]: e.target.value }))
+                    }
+                    placeholder={g.hint}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              ))}
+            </div>
+            <input
+              type="text"
+              maxLength={200}
+              value={gas.other ?? ""}
+              onChange={(e) => setGas((cur) => ({ ...cur, other: e.target.value }))}
+              placeholder="Other gas parameters (e.g. Benzene 0 ppm)"
               className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             />
           </div>

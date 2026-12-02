@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendEmailNotification } from "./email";
+import { getAppUrl } from "@/lib/app-url";
+import { createServiceRoleSupabase } from "@/lib/supabase/server";
 
 /* ================= TYPES ================= */
 
@@ -28,6 +30,7 @@ type PermitRow = {
   serial_no: string;
   state: string;
   job_type: string | null;
+  permit_type: string | null;
   vessel_project: string;
   location_of_work: string;
   description: string;
@@ -43,6 +46,7 @@ type UserRow = {
   email: string | null;
   full_name: string | null;
   role: string | null;
+  qualified_for?: string[] | null;
 };
 
 type CompanyRow = {
@@ -146,12 +150,13 @@ async function getCompanyRoleGroup(
   supabase: SupabaseClient,
   companyId: string | null,
   role: Role,
+  permitType: string | null,
 ) {
   if (!companyId) return [];
 
   const { data, error } = await supabase
     .from("users")
-    .select("id, email, full_name, role")
+    .select("id, email, full_name, role, qualified_for")
     .eq("company_id", companyId)
     .eq("active", true);
 
@@ -160,9 +165,22 @@ async function getCompanyRoleGroup(
     return [];
   }
 
-  return ((data ?? []) as UserRow[]).filter(
-    (u) => normalizeRole(u.role) === role && u.email,
-  );
+  // Lifting and Hazardous Work use their own user pools (qualified_for).
+  // Only notify people who can actually act on that permit type.
+  const poolPrefix =
+    permitType === "bunkering_operation"
+      ? "bunkering_"
+      : permitType === "lifting_operation"
+        ? "lifting_"
+        : null;
+
+  return ((data ?? []) as UserRow[]).filter((u) => {
+    if (!u.email) return false;
+    if (poolPrefix) {
+      return (u.qualified_for ?? []).includes(`${poolPrefix}${role}`);
+    }
+    return normalizeRole(u.role) === role;
+  });
 }
 
 function filterByRole(users: UserRow[], role: Role) {
@@ -218,12 +236,22 @@ function buildSubject(p: PermitRow, e: PermitEmailEvent) {
 }
 
 function permitUrl(id: string) {
-  return `${process.env.NEXT_PUBLIC_APP_URL}/permits/${id}`;
+  return `${getAppUrl()}/permits/${id}`;
 }
 
 /* ================= MAIN ================= */
 
-export async function notifyPermitEvent(input: NotifyPermitInput) {
+async function notifyPermitEventInner(rawInput: NotifyPermitInput) {
+  // Recipient lookups must see ALL users of the company. The caller's
+  // session client is subject to RLS (an applicant cannot read the
+  // assessor/SRM rows), which silently produced an empty recipient list.
+  const input: NotifyPermitInput = {
+    ...rawInput,
+    supabase: process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+      ? createServiceRoleSupabase()
+      : rawInput.supabase,
+  };
+
   const permit = await getPermit(input.supabase, input.permitId);
 
   if (!permit) {
@@ -263,6 +291,7 @@ export async function notifyPermitEvent(input: NotifyPermitInput) {
         input.supabase,
         permit.company_id,
         role,
+        permit.permit_type,
       );
       emailsByRole[role].push(...groupUsers.map((u) => u.email!));
     }
@@ -289,7 +318,10 @@ export async function notifyPermitEvent(input: NotifyPermitInput) {
   ]);
 
   if (!emails.length) {
-    console.log("NO RECIPIENT");
+    console.error("[EMAIL] NO RECIPIENT - check users.email / company_id / qualified_for", {
+      permit: permit.serial_no,
+      event: input.event,
+    });
     return;
   }
 
@@ -347,4 +379,21 @@ Recipients by role:
 ${roleBreakdownText}
     `,
   });
+}
+
+/**
+ * Never throws: the permit action is already committed when this runs, so an
+ * SMTP/lookup failure must be logged, not turned into a failed request.
+ */
+export async function notifyPermitEvent(input: NotifyPermitInput) {
+  try {
+    return await notifyPermitEventInner(input);
+  } catch (error) {
+    console.error("[EMAIL] notifyPermitEvent failed", {
+      permitId: input.permitId,
+      event: input.event,
+      error,
+    });
+    return { error };
+  }
 }

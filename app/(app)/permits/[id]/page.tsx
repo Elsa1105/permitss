@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formNoForPermitType } from "@/lib/permits/forms";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Copy, Printer } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getPermit } from "@/lib/permits/queries";
 import {
@@ -174,6 +174,19 @@ export default async function PermitDetailPage({
           </div>
 
           <div className="flex gap-2">
+            <Link
+              href={`/permits/new?${
+                permit.permit_type === "lifting_operation"
+                  ? "type=lifting&"
+                  : permit.permit_type === "bunkering_operation"
+                    ? "type=bunkering&"
+                    : ""
+              }copy_from=${permit.id}`}
+            >
+              <Button variant="secondary">
+                <Copy className="h-4 w-4" /> Duplicate
+              </Button>
+            </Link>
             <a
               href={`/api/permits/${permit.id}/pdf`}
               target="_blank"

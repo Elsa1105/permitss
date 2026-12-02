@@ -26,15 +26,31 @@ export function isBunkeringPermit(permitType?: string | null): boolean {
  * Items are optional: tick what applies, leave the rest blank.
  */
 export const BUNKERING_CHECKLIST = [
+  // Type of Work: six predefined activities (24 Nov 2026 meeting). Tank /
+  // Confined Space Entry was removed and will be its own permit/workflow.
+  { key: "spray_painting", group: "work", label: "Spray Painting" },
   { key: "chemical_cleaning", group: "work", label: "Chemical Cleaning" },
-  { key: "dismantling", group: "work", label: "Dismantling pipes, valves testing" },
   { key: "bunkering", group: "work", label: "Bunkering" },
-  { key: "grit_blasting", group: "work", label: "Grit Blasting" },
   { key: "ballasting", group: "work", label: "Ballasting / De-ballasting" },
+  { key: "grit_blasting", group: "work", label: "Grit Blasting" },
+  // Pipe/valve work: key kept as "dismantling" so existing permits still show it.
+  { key: "dismantling", group: "work", label: "Pipe / valve work (dismantling pressurised or flammable pipelines or valves, pressure testing)" },
   { key: "quayside", group: "work", label: "Working at Quayside / alongside water (>4 hrs)" },
   { key: "life_vest", group: "precaution", label: "SOLAS 100N or ISO rated life vest is worn" },
   { key: "guardrails", group: "precaution", label: "Bulwark, Guardrails or Perimeter guarding is robust and secured." },
 ] as const;
+
+/** Gas test readings recorded at Stage I (Oxygen and LEL minimum; more can be added in "other"). */
+export const BUNKERING_GAS_FIELDS = [
+  { key: "oxygen", label: "Oxygen (O2)", unit: "%", hint: "e.g. 20.9" },
+  { key: "lel", label: "LEL", unit: "%", hint: "e.g. 0" },
+  { key: "h2s", label: "H2S", unit: "ppm", hint: "e.g. 0" },
+  { key: "co", label: "CO", unit: "ppm", hint: "e.g. 0" },
+] as const;
+
+export type BunkeringGasKey = (typeof BUNKERING_GAS_FIELDS)[number]["key"];
+
+export type BunkeringGasTest = Partial<Record<BunkeringGasKey | "other", string>>;
 
 export const BUNKERING_TYPE_OF_WORK = BUNKERING_CHECKLIST.filter((i) => i.group === "work");
 export const BUNKERING_PRECAUTIONS = BUNKERING_CHECKLIST.filter((i) => i.group === "precaution");

@@ -174,6 +174,17 @@ export const BunkeringStage1Schema = z.object({
   // "Others ____" under Type of Work, and the free "Precautions" line.
   others_text: z.string().trim().max(200).optional(),
   precaution_other: z.string().trim().max(200).optional(),
+  // Gas test readings (Oxygen / LEL required for tank & confined-space work
+  // is enforced by the safety assessor; here they are optional text/numbers).
+  gas_test: z
+    .object({
+      oxygen: z.string().trim().max(20).optional(),
+      lel: z.string().trim().max(20).optional(),
+      h2s: z.string().trim().max(20).optional(),
+      co: z.string().trim().max(20).optional(),
+      other: z.string().trim().max(200).optional(),
+    })
+    .optional(),
 });
 
 export type BunkeringStage1Input = z.infer<typeof BunkeringStage1Schema>;

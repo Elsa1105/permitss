@@ -23,6 +23,7 @@ import {
   BUNKERING_FORM_TITLE,
   BUNKERING_STAGE_I_DECLARATION,
   BUNKERING_STAGE_III_WORDING,
+  BUNKERING_GAS_FIELDS,
   BUNKERING_PRECAUTIONS,
   BUNKERING_TYPE_OF_WORK,
   isBunkeringPermit,
@@ -991,6 +992,7 @@ function drawHazardousStage1(ctx: DrawCtx, b: PdfBundle, w: number) {
     checklist_status?: Record<string, string>;
     others_text?: string;
     precaution_other?: string;
+    gas_test?: Record<string, string>;
   };
   const status = data.checklist_status ?? {};
 
@@ -1047,6 +1049,22 @@ function drawHazardousStage1(ctx: DrawCtx, b: PdfBundle, w: number) {
     ) + 2.5;
 
   ctx.y += 2;
+
+  const gasParts = [
+    ...BUNKERING_GAS_FIELDS.filter((g) => data.gas_test?.[g.key]).map(
+      (g) => `${g.label}: ${data.gas_test?.[g.key]} ${g.unit}`,
+    ),
+    ...(data.gas_test?.other ? [`Other: ${data.gas_test.other}`] : []),
+  ];
+  if (gasParts.length) {
+    text(ctx.page, "Gas Test Readings:", MARGIN + 7, ctx.y, { font: ctx.fontBold, size: 8.3 });
+    ctx.y += 11;
+    for (const lineText of wrap(gasParts.join("   |   "), ctx.font, 8.3, w - 20)) {
+      text(ctx.page, lineText, MARGIN + 7, ctx.y, { font: ctx.font, size: 8.3 });
+      ctx.y += 10;
+    }
+    ctx.y += 3;
+  }
 
   drawSignatureRow(ctx, w, {
     name: b.permit.applicant?.full_name ?? "",

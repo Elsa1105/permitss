@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendEmailNotification } from "./email";
+import { getAppUrl } from "@/lib/app-url";
 import { currentPermitDay, maxEndorsementDay } from "@/lib/permits/day";
 import { todayISO } from "@/lib/utils";
 import type { PermitRow } from "@/lib/supabase/types";
@@ -44,11 +45,7 @@ type RecipientUser = {
 };
 
 function appUrl() {
-  return (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://localhost:3000"
-  );
+  return getAppUrl();
 }
 
 function permitUrl(permitId: string) {

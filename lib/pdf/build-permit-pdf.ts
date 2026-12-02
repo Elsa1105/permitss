@@ -1,3 +1,4 @@
+import { getAppUrl } from "@/lib/app-url";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getEndorsements,
@@ -100,10 +101,7 @@ export async function buildPermitPdfBytes(
     }),
   );
 
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://localhost:3000";
+  const origin = getAppUrl();
 
   // QR must open the endorsed PDF directly (no login, no intermediate page),
   // per client requirement: "When a QR code is scanned, the endorsed PDF
