@@ -578,17 +578,13 @@ async function drawQrCode(
   panelW: number,
 ) {
   try {
-    const qrDataUrl = await QRCode.toDataURL(publicPermitUrl, {
-      margin: 1,
-      width: 260,
-    });
-
-    const base64 = qrDataUrl.split(",")[1];
-
-    if (!base64) return;
-
-    const qrBytes = Uint8Array.from(Buffer.from(base64, "base64"));
-    const qrImage = await doc.embedPng(qrBytes);
+    // Draw the QR as vector squares (not a scaled PNG): a bitmap gets blurred
+    // by PDF viewers and by printing, which made the code unscannable.
+    // Error correction "L" keeps the code small (fewer, bigger modules), and a
+    // full 4-module quiet zone is required by most scanners.
+    const qr = QRCode.create(publicPermitUrl, { errorCorrectionLevel: "L" });
+    const moduleCount = qr.modules.size;
+    const QUIET = 4;
 
     const titleH = 18;
     const qrSize = Math.min(88, panelW - 10);
@@ -605,12 +601,37 @@ async function drawQrCode(
     const qrX = x + (panelW - qrSize) / 2;
     const qrTop = yFromTop + titleH + 4;
 
-    ctx.page.drawImage(qrImage, {
+    const moduleSize = qrSize / (moduleCount + QUIET * 2);
+    const qrBottom = A4.h - qrTop - qrSize;
+
+    // white background incl. quiet zone
+    ctx.page.drawRectangle({
       x: qrX,
-      y: A4.h - qrTop - qrSize,
+      y: qrBottom,
       width: qrSize,
       height: qrSize,
+      color: rgb(1, 1, 1),
     });
+
+    for (let row = 0; row < moduleCount; row++) {
+      let col = 0;
+      while (col < moduleCount) {
+        if (!qr.modules.get(row, col)) {
+          col++;
+          continue;
+        }
+        const start = col;
+        while (col < moduleCount && qr.modules.get(row, col)) col++;
+        // merge horizontal runs; overlap slightly to avoid hairline seams
+        ctx.page.drawRectangle({
+          x: qrX + (start + QUIET) * moduleSize,
+          y: qrBottom + qrSize - (row + QUIET + 1) * moduleSize - 0.1,
+          width: (col - start) * moduleSize,
+          height: moduleSize + 0.2,
+          color: rgb(0, 0, 0),
+        });
+      }
+    }
 
     text(ctx.page, "Scan QR to view", x + 14, qrTop + qrSize + 7, {
       font: ctx.font,
