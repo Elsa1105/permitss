@@ -24,8 +24,9 @@ import { DOCUMENT_BUCKET, STORAGE_BUCKET } from "@/lib/supabase/env";
 export async function buildPermitPdfBytes(
   supabase: SupabaseClient,
   permitId: string,
+  options?: { publicAccess?: boolean },
 ): Promise<{ bytes: Uint8Array; serialNo: string } | null> {
-  const permit = await getPermit(permitId, supabase);
+  const permit = await getPermit(permitId, supabase, options);
 
   if (!permit) {
     return null;

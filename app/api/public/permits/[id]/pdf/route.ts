@@ -17,7 +17,7 @@ export async function GET(
   const { id } = await ctx.params;
   const supabase = createServiceRoleSupabase();
 
-  const result = await buildPermitPdfBytes(supabase, id);
+  const result = await buildPermitPdfBytes(supabase, id, { publicAccess: true });
 
   if (!result) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

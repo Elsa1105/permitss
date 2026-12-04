@@ -117,6 +117,12 @@ export async function listPermits(opts?: {
 export async function getPermit(
   id: string,
   client?: SupabaseClient,
+  /**
+   * publicAccess: skip the signed-in-viewer check. ONLY for the no-login QR
+   * route, which passes a service-role client (it has no user session, so the
+   * viewer check below always failed and the QR PDF returned "Not Found").
+   */
+  options?: { publicAccess?: boolean },
 ): Promise<PermitWithJoins | null> {
   const supabase = client ?? (await createServerSupabase());
 
@@ -132,6 +138,7 @@ export async function getPermit(
 }
 
   if (!data || (data as {deleted_at?: string | null}).deleted_at) return null;
+  if (options?.publicAccess) return data as unknown as PermitWithJoins;
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
   const { data: viewer } = await supabase.from("users").select("role,active,qualified_for").eq("id",auth.user.id).maybeSingle();
