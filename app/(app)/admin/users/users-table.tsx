@@ -270,8 +270,12 @@ export function UsersTable({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="table-base w-full min-w-[1250px]">
+    <div className="w-full min-w-0 max-w-full">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto" tabIndex={0} aria-label="All users table; scroll horizontally on smaller screens">
+      <table className="table-base w-full table-fixed min-w-[1050px] !text-xs [&_th]:!px-2 [&_td]:!px-2 [&_td]:[overflow-wrap:anywhere] [&_th]:whitespace-normal [&_input]:min-w-0 [&_select]:min-w-0 [&_.badge]:max-w-full [&_.badge]:whitespace-normal">
+        <colgroup>
+          {[12, 19, 9, 10, 10, 8, 13, 7, 12].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}
+        </colgroup>
         <thead>
           <tr>
             <th>Name</th>
@@ -440,7 +444,7 @@ export function UsersTable({
                 </td>
                 <td className="text-xs text-slate-600 align-top">
                   {(user.qualified_for ?? []).length ? (
-                    <div className="space-y-1 min-w-[130px]">
+                    <div className="space-y-1 min-w-0">
                       {user.qualified_for.map((q) => <div key={q} className="capitalize break-normal">{q.replaceAll("_", " ")}</div>)}
                     </div>
                   ) : "—"}
@@ -460,7 +464,7 @@ export function UsersTable({
                 </td>
 
                 <td className="text-right align-top">
-                  <div className="flex flex-wrap justify-end gap-x-3 gap-y-1.5 text-sm min-w-[180px]">
+                  <div className="flex flex-col items-start gap-1.5 text-xs min-w-0 text-left">
                     <button
                       type="button"
                       className="text-blue-600 hover:underline disabled:opacity-50"
@@ -507,7 +511,7 @@ export function UsersTable({
                     {userAssignments.map((a, i) => (
                       <form key={a.id} action={removeAssignmentAction}>
                         <input type="hidden" name="site_role_id" value={a.id} />
-                        <button type="submit" className="whitespace-nowrap text-left text-red-600 hover:underline" title={`${a.company} / ${a.site} / ${a.role}`}>
+                        <button type="submit" className="whitespace-normal break-words text-left text-red-600 hover:underline" title={`${a.company} / ${a.site} / ${a.role}`}>
                           Remove Assignment{userAssignments.length > 1 ? ` (${i + 1})` : ""}
                         </button>
                       </form>
@@ -519,6 +523,7 @@ export function UsersTable({
           })}
         </tbody>
       </table>
+      </div>
 
       <Dialog open={!!linkedDeleteUser} onClose={() => setLinkedDeleteUser(null)} title="Account cannot be deleted">
         <div className="space-y-4 p-4">
