@@ -35,11 +35,11 @@ export function AdminDeletePermit({ id }: { id: string }) {
     <div className="rounded-lg border border-red-200 bg-red-50/40 p-3 space-y-3">
       {!open ? (
         <button type="button" className="font-semibold text-red-700" onClick={() => setOpen(true)}>
-          Archive draft permit (Admin only)
+          Archive draft permit (Admin / SRM)
         </button>
       ) : (
         <>
-          <p className="text-sm text-red-900">Admin only. Type <strong>DELETE</strong> to archive this draft permit. The audit history will be retained.</p>
+          <p className="text-sm text-red-900">Admin / SRM. Type <strong>DELETE</strong> to archive this draft permit. The audit history will be retained.</p>
           <input
             aria-label="Type DELETE to confirm"
             className="w-full rounded border p-2"

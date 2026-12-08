@@ -49,6 +49,13 @@ export default async function PermitDetailPage({
   }
 
   const service = createServiceRoleSupabase();
+  let canArchiveDraft = user.role === "admin";
+  if (user.role === "srm" && permit.state === "draft" && permit.company_id && permit.site_id) {
+    const { data, error } = await service.from("user_site_roles").select("id")
+      .eq("user_id", user.id).eq("company_id", permit.company_id)
+      .eq("site_id", permit.site_id).eq("role", "srm").eq("active", true).limit(1);
+    canArchiveDraft = !error && !!data?.length;
+  }
 
   const [
     { data: stagesData, error: stagesError },
@@ -200,7 +207,7 @@ export default async function PermitDetailPage({
         </div>
       </div>
 
-      {user.role === "admin" && permit.state === "draft" ? <AdminDeletePermit id={id} /> : null}
+      {canArchiveDraft && permit.state === "draft" ? <AdminDeletePermit id={id} /> : null}
       <PermitDetail
         currentUser={user}
         permit={permit}

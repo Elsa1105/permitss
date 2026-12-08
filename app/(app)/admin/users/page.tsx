@@ -223,91 +223,6 @@ export default async function AdminUsersPage() {
             </div>
           </form>
 
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="table-base">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Email</th>
-                  <th>Company</th>
-                  <th>Site</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-
-              <tbody>
-                {siteRoles.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="text-center text-sm text-slate-500 py-6"
-                    >
-                      No company/site role assignments yet.
-                    </td>
-                  </tr>
-                ) : (
-                  siteRoles.map((siteRole) => (
-                    <tr key={siteRole.id}>
-                      <td className="font-medium">
-                        {siteRole.user?.full_name ?? "—"}
-                      </td>
-
-                      <td className="text-slate-600">
-                        {siteRole.user?.email ?? "—"}
-                      </td>
-
-                      <td className="text-slate-600">
-                        {siteRole.company
-                          ? `${siteRole.company.code} - ${siteRole.company.name}`
-                          : "—"}
-                      </td>
-
-                      <td className="text-slate-600">
-                        {siteRole.site
-                          ? `${siteRole.site.code} - ${siteRole.site.name}`
-                          : "—"}
-                      </td>
-
-                      <td className="capitalize text-slate-700">
-                        {siteRole.role.replaceAll("_", " ")}
-                      </td>
-
-                      <td>
-                        <span
-                          className={
-                            siteRole.active
-                              ? "badge bg-emerald-50 text-emerald-700 border-emerald-300"
-                              : "badge bg-slate-100 text-slate-600 border-slate-300"
-                          }
-                        >
-                          {siteRole.active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-
-                      <td className="text-right">
-                        <form action={removeSiteRole}>
-                          <input
-                            type="hidden"
-                            name="site_role_id"
-                            value={siteRole.id}
-                          />
-
-                          <button
-                            type="submit"
-                            className="text-sm text-red-600 hover:underline"
-                          >
-                            Remove Assignment
-                          </button>
-                        </form>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
         </CardBody>
       </Card>
 
@@ -317,7 +232,7 @@ export default async function AdminUsersPage() {
         </CardHeader>
 
         <CardBody className="p-0">
-          <UsersTable users={users} currentUserId={currentAdmin.id} />
+          <UsersTable users={users} currentUserId={currentAdmin.id} assignments={siteRoles.map((a) => ({ id: a.id, user_id: a.user_id, company: a.company ? `${a.company.code} - ${a.company.name}` : "—", site: a.site ? `${a.site.code} - ${a.site.name}` : "—", role: a.role, active: a.active }))} removeAssignmentAction={removeSiteRole} />
         </CardBody>
       </Card>
     </div>

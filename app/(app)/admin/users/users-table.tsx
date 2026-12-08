@@ -33,9 +33,13 @@ const QUALIFICATION_OPTIONS = [
 export function UsersTable({
   users,
   currentUserId,
+  assignments,
+  removeAssignmentAction,
 }: {
   users: UserRow[];
   currentUserId: string;
+  assignments: { id: string; user_id: string; company: string; site: string; role: string; active: boolean }[];
+  removeAssignmentAction: (data: FormData) => Promise<void>;
 }) {
   const router = useRouter();
 
@@ -275,11 +279,11 @@ export function UsersTable({
           text now wraps onto extra lines within its column instead. */}
       <table className="table-base table-fixed">
         <colgroup>
-          <col className="w-[15%]" />
-          <col className="w-[20%]" />
-          <col className="w-[11%]" />
+          <col className="w-[13%]" />
+          <col className="w-[19%]" />
           <col className="w-[10%]" />
-          <col className="w-[20%]" />
+          <col className="w-[23%]" />
+          <col className="w-[11%]" />
           <col className="w-[12%]" />
           <col className="w-[12%]" />
         </colgroup>
@@ -288,7 +292,7 @@ export function UsersTable({
             <th>Name</th>
             <th>Email</th>
             <th>Department</th>
-            <th>Role</th>
+            <th>Role / Site access</th>
             <th>Qualified for</th>
             <th>Status</th>
             <th aria-label="Actions" />
@@ -433,6 +437,19 @@ export function UsersTable({
                   <Badge tone="info" className="capitalize">
                     {user.role}
                   </Badge>
+                  <div className="mt-2 space-y-2 text-xs">
+                    {assignments.filter((a) => a.user_id === user.id).map((a) => (
+                      <div key={a.id} className="rounded border border-slate-200 p-2 break-words">
+                        <div className="font-medium">{a.company}</div>
+                        <div>{a.site}</div>
+                        <div className="capitalize">{a.role.replaceAll("_", " ")} · {a.active ? "Active" : "Inactive"}</div>
+                        <form action={removeAssignmentAction}>
+                          <input type="hidden" name="site_role_id" value={a.id} />
+                          <button type="submit" className="text-red-600 hover:underline">Remove Assignment</button>
+                        </form>
+                      </div>
+                    ))}
+                  </div>
                 </td>
 
                 <td className="text-xs text-slate-600 align-top break-words">
