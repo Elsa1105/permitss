@@ -271,31 +271,18 @@ export function UsersTable({
 
   return (
     <div className="overflow-x-auto">
-      {/* Fixed layout + colgroup below pin every column to a set share of
-          the container's width, so the table always fits the screen
-          instead of growing wider than it (that auto-growth — driven
-          mostly by the long qualified_for text — is what pushed "Reset
-          Password" off-screen and forced constant side-scrolling). Long
-          text now wraps onto extra lines within its column instead. */}
-      <table className="table-base table-fixed">
-        <colgroup>
-          <col className="w-[13%]" />
-          <col className="w-[19%]" />
-          <col className="w-[10%]" />
-          <col className="w-[23%]" />
-          <col className="w-[11%]" />
-          <col className="w-[12%]" />
-          <col className="w-[12%]" />
-        </colgroup>
+      <table className="table-base w-full min-w-[1250px]">
         <thead>
           <tr>
             <th>Name</th>
             <th>Email</th>
             <th>Department</th>
-            <th>Role / Site access</th>
+            <th>Company</th>
+            <th>Site</th>
+            <th>Role</th>
             <th>Qualified for</th>
             <th>Status</th>
-            <th aria-label="Actions" />
+            <th>Actions</th>
           </tr>
         </thead>
 
@@ -303,6 +290,12 @@ export function UsersTable({
           {users.map((user) => {
             const isEditing = editingId === user.id && editForm;
             const isSelf = user.id === currentUserId;
+            const userAssignments = assignments.filter((a) => a.user_id === user.id);
+            const assignmentCells = (field: "company" | "site") => userAssignments.length ? (
+              <div className="space-y-2 text-xs">
+                {userAssignments.map((a, i) => <div key={a.id}>{userAssignments.length > 1 ? `${i + 1}. ` : ""}{a[field]}</div>)}
+              </div>
+            ) : "—";
 
             if (isEditing) {
               return (
@@ -337,6 +330,8 @@ export function UsersTable({
                     />
                   </td>
 
+                  <td className="align-top">{assignmentCells("company")}</td>
+                  <td className="align-top">{assignmentCells("site")}</td>
                   <td className="align-top">
                     <Select
                       label="Role"
@@ -433,29 +428,22 @@ export function UsersTable({
                   {user.department ?? "—"}
                 </td>
 
+                <td className="align-top text-slate-600">{assignmentCells("company")}</td>
+                <td className="align-top text-slate-600">{assignmentCells("site")}</td>
                 <td className="align-top">
-                  <Badge tone="info" className="capitalize">
-                    {user.role}
-                  </Badge>
-                  <div className="mt-2 space-y-2 text-xs">
-                    {assignments.filter((a) => a.user_id === user.id).map((a) => (
-                      <div key={a.id} className="rounded border border-slate-200 p-2 break-words">
-                        <div className="font-medium">{a.company}</div>
-                        <div>{a.site}</div>
-                        <div className="capitalize">{a.role.replaceAll("_", " ")} · {a.active ? "Active" : "Inactive"}</div>
-                        <form action={removeAssignmentAction}>
-                          <input type="hidden" name="site_role_id" value={a.id} />
-                          <button type="submit" className="text-red-600 hover:underline">Remove Assignment</button>
-                        </form>
-                      </div>
-                    ))}
-                  </div>
+                  <Badge tone="info" className="capitalize">{user.role.replaceAll("_", " ")}</Badge>
+                  {userAssignments.some((a) => a.role !== user.role || !a.active) || userAssignments.length > 1 ? (
+                    <div className="mt-2 space-y-1 text-xs text-slate-600">
+                      {userAssignments.map((a, i) => <div key={a.id}>{userAssignments.length > 1 ? `${i + 1}. ` : ""}{a.role.replaceAll("_", " ")} · {a.active ? "Active" : "Inactive"}</div>)}
+                    </div>
+                  ) : null}
                 </td>
-
-                <td className="text-xs text-slate-600 align-top break-words">
-                  {(user.qualified_for ?? []).length
-                    ? user.qualified_for.join(", ")
-                    : "—"}
+                <td className="text-xs text-slate-600 align-top">
+                  {(user.qualified_for ?? []).length ? (
+                    <div className="space-y-1 min-w-[130px]">
+                      {user.qualified_for.map((q) => <div key={q} className="capitalize break-normal">{q.replaceAll("_", " ")}</div>)}
+                    </div>
+                  ) : "—"}
                 </td>
 
                 <td className="align-top">
@@ -472,11 +460,7 @@ export function UsersTable({
                 </td>
 
                 <td className="text-right align-top">
-                  {/* Every action stacked on its own line (rather than
-                      "Edit" + "Deactivate" side by side) so this column
-                      never needs more width than the narrow share it's
-                      given, and nothing gets pushed off the right edge. */}
-                  <div className="flex flex-col items-end gap-1 text-sm">
+                  <div className="flex flex-wrap justify-end gap-x-3 gap-y-1.5 text-sm min-w-[180px]">
                     <button
                       type="button"
                       className="text-blue-600 hover:underline disabled:opacity-50"
@@ -520,6 +504,14 @@ export function UsersTable({
                     >
                       Delete
                     </button>
+                    {userAssignments.map((a, i) => (
+                      <form key={a.id} action={removeAssignmentAction}>
+                        <input type="hidden" name="site_role_id" value={a.id} />
+                        <button type="submit" className="whitespace-nowrap text-left text-red-600 hover:underline" title={`${a.company} / ${a.site} / ${a.role}`}>
+                          Remove Assignment{userAssignments.length > 1 ? ` (${i + 1})` : ""}
+                        </button>
+                      </form>
+                    ))}
                   </div>
                 </td>
               </tr>
